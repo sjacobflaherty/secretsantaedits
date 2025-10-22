@@ -29,8 +29,16 @@ export function SecretSantaLinks({ assignments, instructions, participants, onGe
     return a[0].localeCompare(b[0]);
   });
 
-  const handleExportCSV = () => {
-    const csvContent = generateCSV(adjustedPairings.map(([giver, receiver]) => [giver, receiver]));
+  const handleExportCSV = async () => {
+    // Generate all encrypted links
+    const assignmentsWithLinks = await Promise.all(
+      adjustedPairings.map(async ([giver, receiver, hint]) => {
+        const link = await generateAssignmentLink(giver, receiver, hint, instructions);
+        return [giver, receiver, link] as [string, string, string];
+      })
+    );
+
+    const csvContent = generateCSV(assignmentsWithLinks);
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
 
